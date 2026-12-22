@@ -5,7 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o GillaNoInjectLauncher-source.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -13,9 +12,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - run: gradle :app:assembleDebug --no-daemon
+      - name: Unzip and build
+        run: |
+          ls -la
+          if ls *.zip >/dev/null 2>&1; then unzip -o '*.zip'; fi
+          FILE=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "::error::Project not found. Upload the zip to the repo."
+            exit 1
+          fi
+          cd "$(dirname "$FILE")"
+          gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: gilla-launcher-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
