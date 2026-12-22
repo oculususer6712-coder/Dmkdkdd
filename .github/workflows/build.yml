@@ -14,81 +14,88 @@ jobs:
           gradle-version: "8.9"
       - name: Unzip, restyle and build
         run: |
-          unzip -o '*.zip'
+          unzip -o GillaNoInjectLauncher-source.zip
           sed -i 's/ (No Injection)//' app/src/main/AndroidManifest.xml
           sed -i "s/applicationId 'com.example.gillanoinject'/applicationId 'com.example.gillalauncher'/" app/build.gradle
           cat > app/src/main/java/com/example/gillanoinject/MainActivity.java <<'EOF'
           package com.example.gillanoinject;
 
           import android.app.Activity;
-          import android.content.Intent;
+          import android.content.*;
           import android.graphics.Color;
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
-          import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
+          import android.os.*;
           import android.view.Gravity;
-          import android.widget.Button;
-          import android.widget.LinearLayout;
-          import android.widget.TextView;
-          import android.widget.Toast;
+          import android.widget.*;
 
           public class MainActivity extends Activity {
               private final Handler handler = new Handler(Looper.getMainLooper());
               private final String[] lines = {
-                  "> booting console...",
-                  "> scanning for GILLA... [sim]",
-                  "> preparing payload... [sim]",
-                  "> injecting payload  ##........ 20%",
-                  "> injecting payload  ######.... 60%",
-                  "> injecting payload  ########## 100%",
-                  "> simulation complete",
-                  "> opening GILLA..."
+                  "Checking installed payload... [sim]",
+                  "Extracting payload... [sim]",
+                  "Installing payload... [sim]",
+                  "Payload ready. [sim]",
+                  "Injecting... 100% [sim]",
+                  "Simulation done. Opening GILLA..."
               };
+              private TextView status, log;
 
               @Override
               protected void onCreate(Bundle state) {
                   super.onCreate(state);
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
-                  root.setGravity(Gravity.CENTER);
-                  root.setPadding(dp(24), dp(24), dp(24), dp(24));
-                  root.setBackgroundColor(Color.rgb(8, 10, 20));
+                  root.setPadding(dp(20), dp(32), dp(20), dp(20));
+                  root.setBackgroundColor(Color.rgb(14, 12, 24));
 
-                  TextView title = text("GILLA LAUNCHER", 28, Color.CYAN);
+                  TextView title = text("Gilla Launcher", 28, Color.WHITE);
                   TextView tag = text("SIMULATION - visual effect only", 12, Color.GRAY);
-
-                  TextView log = text("> ready", 14, Color.GREEN);
+                  status = text("Ready", 15, Color.rgb(170, 140, 255));
+                  log = text("", 13, Color.rgb(120, 255, 160));
                   log.setGravity(Gravity.START);
-                  log.setPadding(dp(16), dp(16), dp(16), dp(16));
-                  log.setMinHeight(dp(220));
-                  log.setBackground(box(Color.BLACK, Color.GREEN));
 
-                  Button launch = new Button(this);
-                  launch.setText("LAUNCH");
-                  launch.setTextColor(Color.BLACK);
-                  launch.setBackground(box(Color.CYAN, Color.MAGENTA));
+                  Button launch = button("LAUNCH", Color.rgb(124, 77, 255));
+                  Button toggle = button("LOG", Color.rgb(45, 40, 70));
+                  Button copy = button("COPY LOG", Color.rgb(45, 40, 70));
+
+                  ScrollView console = new ScrollView(this);
+                  console.setBackground(box(Color.BLACK));
+                  console.setPadding(dp(12), dp(12), dp(12), dp(12));
+                  console.addView(log);
+
+                  LinearLayout row = new LinearLayout(this);
+                  row.addView(toggle, new LinearLayout.LayoutParams(0, -2, 1));
+                  row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+
+                  root.addView(title);
+                  root.addView(tag);
+                  root.addView(status, gap(-2, 0));
+                  root.addView(launch, gap(-2, 0));
+                  root.addView(row, gap(-2, 0));
+                  root.addView(console, gap(0, 1));
+                  setContentView(root);
+
+                  toggle.setOnClickListener(v -> console.setVisibility(
+                          console.getVisibility() == TextView.VISIBLE ? TextView.INVISIBLE : TextView.VISIBLE));
+                  copy.setOnClickListener(v -> {
+                      ClipboardManager c = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                      c.setPrimaryClip(ClipData.newPlainText("log", log.getText()));
+                  });
                   launch.setOnClickListener(v -> {
                       launch.setEnabled(false);
                       log.setText("");
+                      status.setText("Simulating...");
                       for (int i = 0; i < lines.length; i++) {
                           String line = lines[i];
-                          handler.postDelayed(() -> log.append(line + "\n"), 500L * i);
+                          handler.postDelayed(() -> log.append(line + "\n"), 600L * i);
                       }
                       handler.postDelayed(() -> {
                           launch.setEnabled(true);
+                          status.setText("Ready");
                           openGame();
-                      }, 500L * lines.length);
+                      }, 600L * lines.length);
                   });
-
-                  LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(-1, -2);
-                  wide.setMargins(0, dp(16), 0, 0);
-                  root.addView(title);
-                  root.addView(tag);
-                  root.addView(log, wide);
-                  root.addView(launch, wide);
-                  setContentView(root);
               }
 
               private TextView text(String value, int size, int color) {
@@ -101,12 +108,26 @@ jobs:
                   return t;
               }
 
-              private GradientDrawable box(int fill, int border) {
+              private Button button(String label, int color) {
+                  Button b = new Button(this);
+                  b.setText(label);
+                  b.setTextColor(Color.WHITE);
+                  b.setBackground(box(color));
+                  return b;
+              }
+
+              private GradientDrawable box(int fill) {
                   GradientDrawable d = new GradientDrawable();
                   d.setColor(fill);
-                  d.setStroke(dp(2), border);
-                  d.setCornerRadius(dp(14));
+                  d.setStroke(dp(1), Color.rgb(124, 77, 255));
+                  d.setCornerRadius(dp(12));
                   return d;
+              }
+
+              private LinearLayout.LayoutParams gap(int height, int weight) {
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, height, weight);
+                  p.topMargin = dp(14);
+                  return p;
               }
 
               private int dp(int v) {
