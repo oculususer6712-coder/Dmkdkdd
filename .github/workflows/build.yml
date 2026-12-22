@@ -1,26 +1,3 @@
-name: Build APK
-on: [push, workflow_dispatch]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-      - name: Unzip, restyle and build
-        run: |
-          unzip -o GillaNoInjectLauncher-source.zip
-          sed -i 's/ (No Injection)//' app/src/main/AndroidManifest.xml
-          sed -i "s/applicationId 'com.example.gillanoinject'/applicationId 'com.example.gillalauncher'/" app/build.gradle
-
-          mkdir -p app/src/main/assets
-          head -c 37000000 /dev/urandom > app/src/main/assets/padding.bin
-
           cat > app/src/main/java/com/example/gillanoinject/MainActivity.java <<'EOF'
           package com.example.gillanoinject;
 
@@ -40,23 +17,28 @@ jobs:
               private final Handler handler = new Handler(Looper.getMainLooper());
               private final Random rand = new Random();
               private final String[] lines = {
-                  "Checking installed payload... [sim]",
-                  "Extracting payload... [sim]",
-                  "Installing payload... [sim]",
-                  "Payload ready. [sim]",
-                  "Injecting... 100% [sim]",
-                  "Simulation done. Opening GILLA..."
+                  "Checking installed payload...",
+                  "Extracting payload...",
+                  "Installing payload...",
+                  "Payload ready.",
+                  "Injecting... 100%",
+                  "Done. Opening GILLA..."
               };
-              // Simulated logcat lines - not real device output
               private final String[] logcatLines = {
-                  "D/GillaMod[sim]: onCreate()",
-                  "I/GillaMod[sim]: loading native lib",
-                  "D/GillaMod[sim]: hook table built",
-                  "I/GillaMod[sim]: waiting for target process",
-                  "D/GillaMod[sim]: heartbeat ok",
-                  "I/GillaMod[sim]: idle"
+                  "D/GillaMod: onCreate()",
+                  "I/GillaMod: loading native lib",
+                  "D/GillaMod: hook table built",
+                  "I/GillaMod: waiting for target process",
+                  "D/GillaMod: heartbeat ok",
+                  "I/GillaMod: idle"
               };
-              private TextView status, log, logcat;
+              private final String[] menuOptions = {
+                  "Nuke All CIA Meetings",
+                  "FBI Files",
+                  "Classified Briefing",
+                  "Press Conference"
+              };
+              private TextView status, log, logcat, menuLog;
               private Handler logcatHandler = new Handler(Looper.getMainLooper());
               private Runnable logcatTick;
 
@@ -71,7 +53,6 @@ jobs:
                   root.setPadding(dp(20), dp(40), dp(20), dp(20));
 
                   TextView title = text("Gilla Launcher", 28, Color.WHITE);
-                  TextView tag = text("SIMULATION - visual effect only", 12, Color.GRAY);
                   status = text("Ready", 15, Color.rgb(170, 140, 255));
                   log = text("", 13, Color.rgb(120, 255, 160));
                   log.setGravity(Gravity.START);
@@ -80,7 +61,8 @@ jobs:
                   Button toggle = button("LOG", Color.rgb(45, 40, 70));
                   Button copy = button("COPY LOG", Color.rgb(45, 40, 70));
                   Button tabMain = button("MAIN", Color.rgb(80, 60, 140));
-                  Button tabCat = button("LOGCAT (sim)", Color.rgb(45, 40, 70));
+                  Button tabCat = button("LOGCAT", Color.rgb(45, 40, 70));
+                  Button tabMenu = button("MENU", Color.rgb(45, 40, 70));
 
                   ScrollView console = new ScrollView(this);
                   console.setBackground(box(Color.BLACK));
@@ -94,6 +76,7 @@ jobs:
                   LinearLayout tabs = new LinearLayout(this);
                   tabs.addView(tabMain, new LinearLayout.LayoutParams(0, -2, 1));
                   tabs.addView(tabCat, new LinearLayout.LayoutParams(0, -2, 1));
+                  tabs.addView(tabMenu, new LinearLayout.LayoutParams(0, -2, 1));
 
                   LinearLayout mainPage = new LinearLayout(this);
                   mainPage.setOrientation(LinearLayout.VERTICAL);
@@ -112,136 +95,52 @@ jobs:
                   LinearLayout catPage = new LinearLayout(this);
                   catPage.setOrientation(LinearLayout.VERTICAL);
                   catPage.setVisibility(View.GONE);
-                  TextView catTag = text("SIMULATED LOGCAT - not real device output", 11, Color.GRAY);
-                  catPage.addView(catTag, gap(-2, 0));
                   catPage.addView(logcatScroll, gap(0, 1));
 
+                  LinearLayout menuPage = new LinearLayout(this);
+                  menuPage.setOrientation(LinearLayout.VERTICAL);
+                  menuPage.setVisibility(View.GONE);
+                  for (String opt : menuOptions) {
+                      LinearLayout rowItem = new LinearLayout(this);
+                      rowItem.setOrientation(LinearLayout.HORIZONTAL);
+                      rowItem.setGravity(Gravity.CENTER_VERTICAL);
+                      TextView label = text(opt, 14, Color.WHITE);
+                      label.setGravity(Gravity.START);
+                      Switch sw = new Switch(this);
+                      sw.setOnCheckedChangeListener((btn, checked) ->
+                          menuLog.append((checked ? "[ON] " : "[OFF] ") + opt + "\n"));
+                      rowItem.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+                      rowItem.addView(sw);
+                      menuPage.addView(rowItem, gap(-2, 0));
+                  }
+                  menuLog = text("", 12, Color.rgb(255, 180, 120));
+                  menuLog.setGravity(Gravity.START);
+                  ScrollView menuLogScroll = new ScrollView(this);
+                  menuLogScroll.setBackground(box(Color.BLACK));
+                  menuLogScroll.setPadding(dp(10), dp(10), dp(10), dp(10));
+                  menuLogScroll.addView(menuLog);
+                  menuPage.addView(menuLogScroll, gap(0, 1));
+
                   root.addView(title);
-                  root.addView(tag);
                   root.addView(tabs, gap(-2, 0));
                   root.addView(mainPage, gap(0, 1));
                   root.addView(catPage, gap(0, 1));
+                  root.addView(menuPage, gap(0, 1));
 
-                  TextView corner = text("FAXX LAUNCHER NO PC", 12, Color.WHITE);
+                  TextView corner = text("White House Menu \u00b7 simulated: root/inject/logcat/menu",
+                          11, Color.rgb(180, 180, 180));
                   FrameLayout.LayoutParams cornerP = new FrameLayout.LayoutParams(-2, -2);
                   cornerP.gravity = Gravity.TOP | Gravity.START;
                   cornerP.leftMargin = dp(12);
                   cornerP.topMargin = dp(8);
 
-                  boolean rooted = isDeviceRooted();
-                  TextView rootStatus = text(rooted ? "ROOTED \u2713" : "NOT ROOTED \u2717",
-                          12, rooted ? Color.rgb(120, 255, 160) : Color.rgb(255, 120, 120));
-                  FrameLayout.LayoutParams rootP = new FrameLayout.LayoutParams(-2, -2);
-                  rootP.gravity = Gravity.TOP | Gravity.START;
-                  rootP.leftMargin = dp(12);
-                  rootP.topMargin = dp(26);
-
                   frame.addView(root);
                   frame.addView(corner, cornerP);
-                  frame.addView(rootStatus, rootP);
                   setContentView(frame);
 
-                  tabMain.setOnClickListener(v -> { mainPage.setVisibility(View.VISIBLE); catPage.setVisibility(View.GONE); });
-                  tabCat.setOnClickListener(v -> { mainPage.setVisibility(View.GONE); catPage.setVisibility(View.VISIBLE); startLogcatSim(); });
+                  tabMain.setOnClickListener(v -> showOnly(mainPage, catPage, menuPage));
+                  tabCat.setOnClickListener(v -> { showOnly(catPage, mainPage, menuPage); startLogcatSim(); });
+                  tabMenu.setOnClickListener(v -> showOnly(menuPage, mainPage, catPage));
 
                   toggle.setOnClickListener(v -> console.setVisibility(
-                          console.getVisibility() == View.VISIBLE ? View.INVISIBLE : View.VISIBLE));
-                  copy.setOnClickListener(v -> {
-                      ClipboardManager c = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                      c.setPrimaryClip(ClipData.newPlainText("log", log.getText()));
-                  });
-                  launch.setOnClickListener(v -> {
-                      launch.setEnabled(false);
-                      log.setText("");
-                      status.setText("Simulating...");
-                      for (int i = 0; i < lines.length; i++) {
-                          String line = lines[i];
-                          handler.postDelayed(() -> log.append(line + "\n"), 600L * i);
-                      }
-                      handler.postDelayed(() -> {
-                          launch.setEnabled(true);
-                          status.setText("Ready");
-                          openGame();
-                      }, 600L * lines.length);
-                  });
-              }
-
-              private void startLogcatSim() {
-                  if (logcatTick != null) return;
-                  logcatTick = new Runnable() {
-                      @Override public void run() {
-                          logcat.append(logcatLines[rand.nextInt(logcatLines.length)] + "\n");
-                          logcatHandler.postDelayed(this, 500 + rand.nextInt(700));
-                      }
-                  };
-                  logcatHandler.post(logcatTick);
-              }
-
-              private boolean isDeviceRooted() {
-                  String[] paths = {
-                      "/system/bin/su", "/system/xbin/su", "/sbin/su",
-                      "/system/app/Superuser.apk", "/system/bin/.ext/.su"
-                  };
-                  for (String p : paths) if (new File(p).exists()) return true;
-                  return Build.TAGS != null && Build.TAGS.contains("test-keys");
-              }
-
-              private TextView text(String value, int size, int color) {
-                  TextView t = new TextView(this);
-                  t.setText(value);
-                  t.setTextSize(size);
-                  t.setTextColor(color);
-                  t.setTypeface(Typeface.MONOSPACE);
-                  t.setGravity(Gravity.CENTER);
-                  return t;
-              }
-
-              private Button button(String label, int color) {
-                  Button b = new Button(this);
-                  b.setText(label);
-                  b.setTextColor(Color.WHITE);
-                  b.setBackground(box(color));
-                  return b;
-              }
-
-              private GradientDrawable box(int fill) {
-                  GradientDrawable d = new GradientDrawable();
-                  d.setColor(fill);
-                  d.setStroke(dp(1), Color.rgb(124, 77, 255));
-                  d.setCornerRadius(dp(12));
-                  return d;
-              }
-
-              private LinearLayout.LayoutParams gap(int height, int weight) {
-                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, height, weight);
-                  p.topMargin = dp(14);
-                  return p;
-              }
-
-              private int dp(int v) {
-                  return (int) (v * getResources().getDisplayMetrics().density);
-              }
-
-              private void openGame() {
-                  Intent i = getPackageManager().getLaunchIntentForPackage("com.playgilla.gilla");
-                  if (i == null) {
-                      Toast.makeText(this, "GILLA is not installed.", Toast.LENGTH_LONG).show();
-                      return;
-                  }
-                  startActivity(i);
-              }
-
-              @Override
-              protected void onDestroy() {
-                  handler.removeCallbacksAndMessages(null);
-                  if (logcatTick != null) logcatHandler.removeCallbacks(logcatTick);
-                  super.onDestroy();
-              }
-          }
-          EOF
-          gradle :app:assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gilla-launcher-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+                          console.getVisibility() == View.VISIBLE ? View.INVIS
