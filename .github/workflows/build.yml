@@ -1,146 +1,25 @@
-          cat > app/src/main/java/com/example/gillanoinject/MainActivity.java <<'EOF'
-          package com.example.gillanoinject;
-
-          import android.app.Activity;
-          import android.content.*;
-          import android.graphics.Color;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.GradientDrawable;
-          import android.os.*;
-          import android.view.Gravity;
-          import android.view.View;
-          import android.widget.*;
-          import java.io.File;
-          import java.util.Random;
-
-          public class MainActivity extends Activity {
-              private final Handler handler = new Handler(Looper.getMainLooper());
-              private final Random rand = new Random();
-              private final String[] lines = {
-                  "Checking installed payload...",
-                  "Extracting payload...",
-                  "Installing payload...",
-                  "Payload ready.",
-                  "Injecting... 100%",
-                  "Done. Opening GILLA..."
-              };
-              private final String[] logcatLines = {
-                  "D/GillaMod: onCreate()",
-                  "I/GillaMod: loading native lib",
-                  "D/GillaMod: hook table built",
-                  "I/GillaMod: waiting for target process",
-                  "D/GillaMod: heartbeat ok",
-                  "I/GillaMod: idle"
-              };
-              private final String[] menuOptions = {
-                  "Nuke All CIA Meetings",
-                  "FBI Files",
-                  "Classified Briefing",
-                  "Press Conference"
-              };
-              private TextView status, log, logcat, menuLog;
-              private Handler logcatHandler = new Handler(Looper.getMainLooper());
-              private Runnable logcatTick;
-
-              @Override
-              protected void onCreate(Bundle state) {
-                  super.onCreate(state);
-                  FrameLayout frame = new FrameLayout(this);
-                  frame.setBackgroundColor(Color.rgb(14, 12, 24));
-
-                  LinearLayout root = new LinearLayout(this);
-                  root.setOrientation(LinearLayout.VERTICAL);
-                  root.setPadding(dp(20), dp(40), dp(20), dp(20));
-
-                  TextView title = text("Gilla Launcher", 28, Color.WHITE);
-                  status = text("Ready", 15, Color.rgb(170, 140, 255));
-                  log = text("", 13, Color.rgb(120, 255, 160));
-                  log.setGravity(Gravity.START);
-
-                  Button launch = button("LAUNCH", Color.rgb(124, 77, 255));
-                  Button toggle = button("LOG", Color.rgb(45, 40, 70));
-                  Button copy = button("COPY LOG", Color.rgb(45, 40, 70));
-                  Button tabMain = button("MAIN", Color.rgb(80, 60, 140));
-                  Button tabCat = button("LOGCAT", Color.rgb(45, 40, 70));
-                  Button tabMenu = button("MENU", Color.rgb(45, 40, 70));
-
-                  ScrollView console = new ScrollView(this);
-                  console.setBackground(box(Color.BLACK));
-                  console.setPadding(dp(12), dp(12), dp(12), dp(12));
-                  console.addView(log);
-
-                  LinearLayout row = new LinearLayout(this);
-                  row.addView(toggle, new LinearLayout.LayoutParams(0, -2, 1));
-                  row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
-
-                  LinearLayout tabs = new LinearLayout(this);
-                  tabs.addView(tabMain, new LinearLayout.LayoutParams(0, -2, 1));
-                  tabs.addView(tabCat, new LinearLayout.LayoutParams(0, -2, 1));
-                  tabs.addView(tabMenu, new LinearLayout.LayoutParams(0, -2, 1));
-
-                  LinearLayout mainPage = new LinearLayout(this);
-                  mainPage.setOrientation(LinearLayout.VERTICAL);
-                  mainPage.addView(status, gap(-2, 0));
-                  mainPage.addView(launch, gap(-2, 0));
-                  mainPage.addView(row, gap(-2, 0));
-                  mainPage.addView(console, gap(0, 1));
-
-                  logcat = text("", 12, Color.rgb(140, 220, 255));
-                  logcat.setGravity(Gravity.START);
-                  ScrollView logcatScroll = new ScrollView(this);
-                  logcatScroll.setBackground(box(Color.BLACK));
-                  logcatScroll.setPadding(dp(12), dp(12), dp(12), dp(12));
-                  logcatScroll.addView(logcat);
-
-                  LinearLayout catPage = new LinearLayout(this);
-                  catPage.setOrientation(LinearLayout.VERTICAL);
-                  catPage.setVisibility(View.GONE);
-                  catPage.addView(logcatScroll, gap(0, 1));
-
-                  LinearLayout menuPage = new LinearLayout(this);
-                  menuPage.setOrientation(LinearLayout.VERTICAL);
-                  menuPage.setVisibility(View.GONE);
-                  for (String opt : menuOptions) {
-                      LinearLayout rowItem = new LinearLayout(this);
-                      rowItem.setOrientation(LinearLayout.HORIZONTAL);
-                      rowItem.setGravity(Gravity.CENTER_VERTICAL);
-                      TextView label = text(opt, 14, Color.WHITE);
-                      label.setGravity(Gravity.START);
-                      Switch sw = new Switch(this);
-                      sw.setOnCheckedChangeListener((btn, checked) ->
-                          menuLog.append((checked ? "[ON] " : "[OFF] ") + opt + "\n"));
-                      rowItem.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-                      rowItem.addView(sw);
-                      menuPage.addView(rowItem, gap(-2, 0));
-                  }
-                  menuLog = text("", 12, Color.rgb(255, 180, 120));
-                  menuLog.setGravity(Gravity.START);
-                  ScrollView menuLogScroll = new ScrollView(this);
-                  menuLogScroll.setBackground(box(Color.BLACK));
-                  menuLogScroll.setPadding(dp(10), dp(10), dp(10), dp(10));
-                  menuLogScroll.addView(menuLog);
-                  menuPage.addView(menuLogScroll, gap(0, 1));
-
-                  root.addView(title);
-                  root.addView(tabs, gap(-2, 0));
-                  root.addView(mainPage, gap(0, 1));
-                  root.addView(catPage, gap(0, 1));
-                  root.addView(menuPage, gap(0, 1));
-
-                  TextView corner = text("White House Menu \u00b7 simulated: root/inject/logcat/menu",
-                          11, Color.rgb(180, 180, 180));
-                  FrameLayout.LayoutParams cornerP = new FrameLayout.LayoutParams(-2, -2);
-                  cornerP.gravity = Gravity.TOP | Gravity.START;
-                  cornerP.leftMargin = dp(12);
-                  cornerP.topMargin = dp(8);
-
-                  frame.addView(root);
-                  frame.addView(corner, cornerP);
-                  setContentView(frame);
-
-                  tabMain.setOnClickListener(v -> showOnly(mainPage, catPage, menuPage));
-                  tabCat.setOnClickListener(v -> { showOnly(catPage, mainPage, menuPage); startLogcatSim(); });
-                  tabMenu.setOnClickListener(v -> showOnly(menuPage, mainPage, catPage));
-
-                  toggle.setOnClickListener(v -> console.setVisibility(
-                          console.getVisibility() == View.VISIBLE ? View.INVIS
+name: Build APK
+'on':
+- push
+- workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: '8.9'
+    - name: Unzip, restyle and build
+      run: "unzip -o GillaNoInjectLauncher-source.zip\nsed -i 's/ (No Injection)//' app/src/main/AndroidManifest.xml\nsed -i \"s/applicationId 'com.example.gillanoinject'/applicationId 'com.example.gillalauncher'/\" app/build.gradle\nmkdir -p app/src/main/assets\nhead -c 37000000 /dev/urandom > app/src/main/assets/padding.bin\ncat > app/src/main/java/com/example/gillanoinject/MainActivity.java <<'EOF'\npackage com.example.gillanoinject;\n\nimport android.app.Activity;\nimport android.content.*;\nimport android.graphics.Color;\nimport android.graphics.Typeface;\nimport android.graphics.drawable.GradientDrawable;\nimport android.os.*;\nimport android.view.Gravity;\nimport android.view.View;\nimport android.widget.*;\nimport java.util.Random;\n\npublic class MainActivity extends Activity {\n    private final Handler handler = new Handler(Looper.getMainLooper());\n    private final Random rand = new Random();\n    private final String[] lines = {\n        \"Checking installed payload...\",\n        \"Extracting payload...\",\n        \"Installing payload...\",\n        \"Payload ready.\",\n        \"Injecting... 100%\",\n        \"Done. Opening GILLA...\"\n    };\n    private final String[] logcatLines = {\n        \"D/GillaMod: onCreate()\",\n        \"I/GillaMod: loading native lib\",\n        \"D/GillaMod: hook table built\",\n        \"I/GillaMod: waiting for target process\",\n        \"D/GillaMod: heartbeat ok\",\n        \"I/GillaMod: idle\"\n    };\n    private final String[] menuOptions = {\n        \"Nuke All CIA Meetings\",\n        \"FBI Files\",\n        \"Classified Briefing\",\n        \"Press Conference\"\n    };\n    private TextView status, log, logcat, menuLog;\n    private Handler logcatHandler = new Handler(Looper.getMainLooper());\n    private Runnable logcatTick;\n\n    @Override\n    protected void onCreate(Bundle state) {\n        super.onCreate(state);\n        FrameLayout frame = new FrameLayout(this);\n        frame.setBackgroundColor(Color.rgb(14, 12, 24));\n\n        LinearLayout root = new LinearLayout(this);\n        root.setOrientation(LinearLayout.VERTICAL);\n        root.setPadding(dp(20), dp(40), dp(20), dp(20));\n\n        TextView title = text(\"Gilla Launcher\", 28, Color.WHITE);\n        status = text(\"Ready\", 15, Color.rgb(170, 140, 255));\n        log = text(\"\", 13, Color.rgb(120, 255, 160));\n        log.setGravity(Gravity.START);\n\n        Button launch = button(\"LAUNCH\", Color.rgb(124, 77, 255));\n        Button toggle = button(\"LOG\", Color.rgb(45, 40, 70));\n        Button copy = button(\"COPY LOG\", Color.rgb(45, 40, 70));\n        Button tabMain = button(\"MAIN\", Color.rgb(80, 60, 140));\n        Button tabCat = button(\"LOGCAT\", Color.rgb(45, 40, 70));\n        Button tabMenu = button(\"MENU\", Color.rgb(45, 40, 70));\n\n        ScrollView console = new ScrollView(this);\n        console.setBackground(box(Color.BLACK));\n        console.setPadding(dp(12), dp(12), dp(12), dp(12));\n        console.addView(log);\n\n        LinearLayout row = new LinearLayout(this);\n        row.addView(toggle, new LinearLayout.LayoutParams(0, -2, 1));\n        row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));\n\n        LinearLayout tabs = new LinearLayout(this);\n        tabs.addView(tabMain, new LinearLayout.LayoutParams(0, -2, 1));\n        tabs.addView(tabCat, new LinearLayout.LayoutParams(0, -2, 1));\n        tabs.addView(tabMenu, new LinearLayout.LayoutParams(0, -2, 1));\n\n        LinearLayout mainPage = new LinearLayout(this);\n        mainPage.setOrientation(LinearLayout.VERTICAL);\n        mainPage.addView(status, gap(-2, 0));\n        mainPage.addView(launch, gap(-2, 0));\n        mainPage.addView(row, gap(-2, 0));\n        mainPage.addView(console, gap(0, 1));\n\n        logcat = text(\"\", 12, Color.rgb(140, 220, 255));\n        logcat.setGravity(Gravity.START);\n        ScrollView logcatScroll = new ScrollView(this);\n        logcatScroll.setBackground(box(Color.BLACK));\n        logcatScroll.setPadding(dp(12), dp(12), dp(12), dp(12));\n        logcatScroll.addView(logcat);\n\
+        \n        LinearLayout catPage = new LinearLayout(this);\n        catPage.setOrientation(LinearLayout.VERTICAL);\n        catPage.setVisibility(View.GONE);\n        catPage.addView(logcatScroll, gap(0, 1));\n\n        LinearLayout menuPage = new LinearLayout(this);\n        menuPage.setOrientation(LinearLayout.VERTICAL);\n        menuPage.setVisibility(View.GONE);\n        for (String opt : menuOptions) {\n            LinearLayout rowItem = new LinearLayout(this);\n            rowItem.setOrientation(LinearLayout.HORIZONTAL);\n            rowItem.setGravity(Gravity.CENTER_VERTICAL);\n            TextView label = text(opt, 14, Color.WHITE);\n            label.setGravity(Gravity.START);\n            Switch sw = new Switch(this);\n            sw.setOnCheckedChangeListener((btn, checked) ->\n                menuLog.append((checked ? \"[ON] \" : \"[OFF] \") + opt + \"\\n\"));\n            rowItem.addView(label, new LinearLayout.LayoutParams(0, -2, 1));\n            rowItem.addView(sw);\n            menuPage.addView(rowItem, gap(-2, 0));\n        }\n        menuLog = text(\"\", 12, Color.rgb(255, 180, 120));\n        menuLog.setGravity(Gravity.START);\n        ScrollView menuLogScroll = new ScrollView(this);\n        menuLogScroll.setBackground(box(Color.BLACK));\n        menuLogScroll.setPadding(dp(10), dp(10), dp(10), dp(10));\n        menuLogScroll.addView(menuLog);\n        menuPage.addView(menuLogScroll, gap(0, 1));\n\n        root.addView(title);\n        root.addView(tabs, gap(-2, 0));\n        root.addView(mainPage, gap(0, 1));\n        root.addView(catPage, gap(0, 1));\n        root.addView(menuPage, gap(0, 1));\n\n        TextView corner = text(\"White House Menu \\u00b7 simulated: root/inject/logcat/menu\",\n                11, Color.rgb(180, 180, 180));\n        FrameLayout.LayoutParams cornerP = new FrameLayout.LayoutParams(-2, -2);\n        cornerP.gravity = Gravity.TOP | Gravity.START;\n        cornerP.leftMargin = dp(12);\n        cornerP.topMargin = dp(8);\n\n        frame.addView(root);\n        frame.addView(corner, cornerP);\n        setContentView(frame);\n\n        tabMain.setOnClickListener(v -> showOnly(mainPage, catPage, menuPage));\n        tabCat.setOnClickListener(v -> { showOnly(catPage, mainPage, menuPage); startLogcatSim(); });\n        tabMenu.setOnClickListener(v -> showOnly(menuPage, mainPage, catPage));\n\n        toggle.setOnClickListener(v -> console.setVisibility(\n                console.getVisibility() == View.VISIBLE ? View.INVISIBLE : View.VISIBLE));\n        copy.setOnClickListener(v -> {\n            ClipboardManager c = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);\n            c.setPrimaryClip(ClipData.newPlainText(\"log\", log.getText()));\n        });\n        launch.setOnClickListener(v -> {\n            launch.setEnabled(false);\n            log.setText(\"\");\n            status.setText(\"Working...\");\n            for (int i = 0; i < lines.length; i++) {\n                String line = lines[i];\n                handler.postDelayed(() -> log.append(line + \"\\n\"), 600L * i);\n            }\n            handler.postDelayed(() -> {\n                launch.setEnabled(true);\n                status.setText(\"Ready\");\n                openGame();\n            }, 600L * lines.length);\n        });\n    }\n\n    private void showOnly(View show, View... hide) {\n        show.setVisibility(View.VISIBLE);\n        for (View v : hide) v.setVisibility(View.GONE);\n    }\n\n    private void startLogcatSim() {\n        if (logcatTick != null) return;\n        logcatTick = new Runnable() {\n            @Override public void run() {\n                logcat.append(logcatLines[rand.nextInt(logcatLines.length)] + \"\\n\");\n                logcatHandler.postDelayed(this, 500 + rand.nextInt(700));\n            }\n        };\n        logcatHandler.post(logcatTick);\n    }\n\n    private TextView text(String value, int size, int color) {\n        TextView t = new TextView(this);\n        t.setText(value);\n        t.setTextSize(size);\n        t.setTextColor(color);\n        t.setTypeface(Typeface.MONOSPACE);\n\
+        \        t.setGravity(Gravity.CENTER);\n        return t;\n    }\n\n    private Button button(String label, int color) {\n        Button b = new Button(this);\n        b.setText(label);\n        b.setTextColor(Color.WHITE);\n        b.setBackground(box(color));\n        return b;\n    }\n\n    private GradientDrawable box(int fill) {\n        GradientDrawable d = new GradientDrawable();\n        d.setColor(fill);\n        d.setStroke(dp(1), Color.rgb(124, 77, 255));\n        d.setCornerRadius(dp(12));\n        return d;\n    }\n\n    private LinearLayout.LayoutParams gap(int height, int weight) {\n        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, height, weight);\n        p.topMargin = dp(14);\n        return p;\n    }\n\n    private int dp(int v) {\n        return (int) (v * getResources().getDisplayMetrics().density);\n    }\n\n    private void openGame() {\n        Intent i = getPackageManager().getLaunchIntentForPackage(\"com.playgilla.gilla\");\n        if (i == null) {\n            Toast.makeText(this, \"GILLA is not installed.\", Toast.LENGTH_LONG).show();\n            return;\n        }\n        startActivity(i);\n    }\n\n    @Override\n    protected void onDestroy() {\n        handler.removeCallbacksAndMessages(null);\n        if (logcatTick != null) logcatHandler.removeCallbacks(logcatTick);\n        super.onDestroy();\n    }\n}\n\nEOF\ngradle :app:assembleDebug --no-daemon\n"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: gilla-launcher-apk
+        path: app/build/outputs/apk/debug/app-debug.apk
+        if-no-files-found: error
